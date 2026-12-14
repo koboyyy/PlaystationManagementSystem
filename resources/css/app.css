@@ -1,0 +1,117 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+    body {
+        background-color: #F4F0EB !important;
+        color: #1A1A1A !important;
+        font-family: 'Inter', 'Nunito', sans-serif !important;
+    }
+    
+    /* Login card wrapper */
+    .bg-white {
+        background-color: #FFFFFF !important;
+        border: 3px solid #1A1A1A !important;
+        box-shadow: 6px 6px 0px 0px #1A1A1A !important;
+        border-radius: 12px !important;
+    }
+    
+    /* Input Labels */
+    label, .text-gray-600, .text-gray-700 {
+        color: #1A1A1A !important;
+        font-weight: 700 !important;
+        text-transform: uppercase;
+        font-size: 0.8rem !important;
+        letter-spacing: 0.05em;
+    }
+    
+    /* Text Inputs */
+    input[type="text"], input[type="email"], input[type="password"], input[type="number"], select, textarea {
+        border: 3px solid #1A1A1A !important;
+        border-radius: 8px !important;
+        background-color: #FFFFFF !important;
+        color: #1A1A1A !important;
+        box-shadow: 3px 3px 0px 0px #1A1A1A !important;
+        font-weight: 600 !important;
+        padding: 0.6rem 0.9rem !important;
+        transition: all 0.15s ease-in-out !important;
+    }
+    
+    input[type="text"]:focus, input[type="email"]:focus, input[type="password"]:focus, input[type="number"]:focus, select:focus, textarea:focus {
+        background-color: #F5F5FF !important;
+        border-color: #1A1A1A !important;
+        box-shadow: 5px 5px 0px 0px #1A1A1A !important;
+        transform: translate(-1px, -1px) !important;
+        --tw-ring-color: transparent !important;
+        outline: none !important;
+    }
+    
+    /* Checkbox */
+    input[type="checkbox"] {
+        border: 3px solid #1A1A1A !important;
+        border-radius: 4px !important;
+        width: 1.2rem !important;
+        height: 1.2rem !important;
+        box-shadow: 2px 2px 0px 0px #1A1A1A !important;
+        transition: all 0.1s ease-in-out !important;
+        cursor: pointer;
+    }
+    
+    input[type="checkbox"]:checked {
+        background-color: #6366F1 !important;
+        color: #1A1A1A !important;
+    }
+    
+    input[type="checkbox"]:focus {
+        --tw-ring-color: transparent !important;
+    }
+    
+    /* Primary buttons */
+    button, .btn-primary-neo {
+        background-color: #6366F1 !important;
+        color: #FFFFFF !important;
+        border: 3px solid #1A1A1A !important;
+        box-shadow: 4px 4px 0px 0px #1A1A1A !important;
+        border-radius: 8px !important;
+        font-weight: 800 !important;
+        text-transform: uppercase !important;
+        letter-spacing: 0.05em !important;
+        padding: 0.6rem 1.2rem !important;
+        transition: all 0.15s ease-in-out !important;
+        cursor: pointer;
+        display: inline-flex !important;
+        align-items: center;
+        justify-content: center;
+    }
+    
+    button:hover, .btn-primary-neo:hover {
+        transform: translate(-2px, -2px) !important;
+        box-shadow: 6px 6px 0px 0px #1A1A1A !important;
+        background-color: #818CF8 !important;
+    }
+    
+    button:active, .btn-primary-neo:active {
+        transform: translate(2px, 2px) !important;
+        box-shadow: 0px 0px 0px 0px #1A1A1A !important;
+    }
+    
+    /* Links */
+    a.underline {
+        color: #1A1A1A !important;
+        font-weight: 700 !important;
+        text-decoration: underline !important;
+        text-underline-offset: 3px;
+        transition: all 0.1s ease-in-out !important;
+    }
+    
+    a.underline:hover {
+        color: #6366F1 !important;
+    }
+    
+    /* Session status & errors */
+    .text-red-600, .text-sm.text-red-600 {
+        color: #EF4444 !important;
+        font-weight: 700 !important;
+    }
+}

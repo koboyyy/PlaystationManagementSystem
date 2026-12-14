@@ -1,0 +1,449 @@
+:root {
+    --neo-bg: #F4F0EB;
+    --neo-card-bg: #FFFFFF;
+    --neo-primary: #FFD000;
+    --neo-secondary: #8C52FF;
+    --neo-success: #10B981;
+    --neo-warning: #F59E0B;
+    --neo-danger: #EF4444;
+    --neo-info: #06B6D4;
+    --neo-dark: #1A1A1A;
+    --neo-border-width: 3px;
+    --neo-shadow-size: 6px;
+    --neo-border: var(--neo-border-width) solid var(--neo-dark);
+}
+
+/* Base Styles */
+body {
+    background-color: var(--neo-bg) !important;
+    color: var(--neo-dark) !important;
+    font-family: 'Inter', sans-serif !important;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+.h1,
+.h2,
+.h3,
+.h4,
+.h5,
+.h6 {
+    color: var(--neo-dark) !important;
+    font-weight: 800 !important;
+}
+
+td,
+th {
+    color: var(--neo-dark) !important;
+}
+
+/* Sidebar Styling */
+.left-side-bar {
+    background-color: #FFFFFF !important;
+    border-right: var(--neo-border) !important;
+    box-shadow: none !important;
+    width: 280px !important;
+}
+
+.brand-logo {
+    background-color: var(--neo-primary) !important;
+    border-bottom: var(--neo-border) !important;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.brand-logo a {
+    color: var(--neo-dark) !important;
+    font-weight: 900 !important;
+}
+
+.brand-logo a span {
+    color: var(--neo-dark) !important;
+}
+
+.sidebar-menu {
+    padding: 20px 10px !important;
+}
+
+.sidebar-menu ul li a {
+    color: var(--neo-dark) !important;
+    font-weight: 700 !important;
+    border: 3px solid transparent !important;
+    border-radius: 8px !important;
+    padding: 12px 15px 12px 67px !important;
+    margin-bottom: 8px !important;
+    transition: all 0.15s ease-in-out !important;
+    position: relative !important;
+}
+
+.sidebar-menu ul li a:hover {
+    background-color: #FFFDF5 !important;
+    border-color: var(--neo-dark) !important;
+    transform: translate(-2px, -2px) !important;
+    box-shadow: 4px 4px 0px var(--neo-dark) !important;
+}
+
+.sidebar-menu ul li a.active,
+.sidebar-menu ul li a:active,
+.sidebar-menu ul li.show>a {
+    background-color: var(--neo-primary) !important;
+    border-color: var(--neo-dark) !important;
+    color: var(--neo-dark) !important;
+    font-weight: 800 !important;
+    box-shadow: 4px 4px 0px var(--neo-dark) !important;
+    transform: translate(-2px, -2px) !important;
+}
+
+.sidebar-menu .micon {
+    color: var(--neo-dark) !important;
+    font-size: 24px !important;
+}
+
+/* Header Styling */
+.header {
+    background-color: #FFFFFF !important;
+    border-bottom: var(--neo-border) !important;
+    box-shadow: none !important;
+    height: 70px !important;
+}
+
+.header-left,
+.header-right {
+    height: 100% !important;
+    display: flex;
+    align-items: center;
+}
+
+.menu-icon {
+    font-size: 24px !important;
+    color: var(--neo-dark) !important;
+    cursor: pointer;
+    border: var(--neo-border) !important;
+    background-color: var(--neo-primary) !important;
+    padding: 6px 10px !important;
+    border-radius: 8px !important;
+    box-shadow: 3px 3px 0px var(--neo-dark) !important;
+    transition: all 0.15s ease-in-out !important;
+}
+
+.menu-icon:hover {
+    transform: translate(-1px, -1px) !important;
+    box-shadow: 4px 4px 0px var(--neo-dark) !important;
+}
+
+.user-name {
+    color: var(--neo-dark) !important;
+    font-weight: 700 !important;
+}
+
+.user-icon img {
+    border: 2px solid var(--neo-dark) !important;
+    box-shadow: 2px 2px 0px var(--neo-dark) !important;
+}
+
+/* Main Content Wrapper */
+.main-container {
+    padding-top: 90px !important;
+    background-color: var(--neo-bg) !important;
+}
+
+/* Card Styling */
+.card-box {
+    background-color: var(--neo-card-bg) !important;
+    border: var(--neo-border) !important;
+    border-radius: 12px !important;
+    box-shadow: var(--neo-shadow-size) var(--neo-shadow-size) 0px 0px var(--neo-dark) !important;
+    transition: all 0.2s ease-in-out !important;
+    color: var(--neo-dark) !important;
+    margin-bottom: 30px !important;
+}
+
+.card-box:hover {
+    transform: translate(-3px, -3px) !important;
+    box-shadow: 9px 9px 0px 0px var(--neo-dark) !important;
+}
+
+/* Page Header component */
+.page-header {
+    background-color: #FFFFFF !important;
+    border: var(--neo-border) !important;
+    border-radius: 12px !important;
+    box-shadow: var(--neo-shadow-size) var(--neo-shadow-size) 0px 0px var(--neo-dark) !important;
+    padding: 20px !important;
+    margin-bottom: 30px !important;
+}
+
+/* Breadcrumb override */
+.breadcrumb {
+    background: transparent !important;
+    padding: 0 !important;
+}
+
+.breadcrumb-item a {
+    color: var(--neo-secondary) !important;
+    font-weight: 750 !important;
+}
+
+.breadcrumb-item.active {
+    color: var(--neo-dark) !important;
+    font-weight: 600 !important;
+}
+
+/* Forms styling */
+.form-control,
+select,
+textarea {
+    border: var(--neo-border) !important;
+    border-radius: 8px !important;
+    background-color: #FFFFFF !important;
+    color: var(--neo-dark) !important;
+    font-weight: 600 !important;
+    box-shadow: 3px 3px 0px 0px var(--neo-dark) !important;
+    transition: all 0.15s ease-in-out !important;
+    padding: 10px 15px !important;
+    height: auto !important;
+}
+
+.form-control:focus,
+select:focus,
+textarea:focus {
+    background-color: #FFFDF5 !important;
+    transform: translate(-1px, -1px) !important;
+    box-shadow: 4px 4px 0px 0px var(--neo-dark) !important;
+    outline: none !important;
+    border-color: var(--neo-dark) !important;
+}
+
+/* Form Group Labels */
+label {
+    font-weight: 700 !important;
+    color: var(--neo-dark) !important;
+    margin-bottom: 8px !important;
+    text-transform: uppercase;
+    font-size: 13px;
+    letter-spacing: 0.5px;
+}
+
+/* Button overrides */
+.btn {
+    border: var(--neo-border) !important;
+    border-radius: 8px !important;
+    font-weight: 800 !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.5px !important;
+    box-shadow: 4px 4px 0px 0px var(--neo-dark) !important;
+    transition: all 0.15s ease-in-out !important;
+    color: var(--neo-dark) !important;
+    padding: 8px 16px !important;
+}
+
+.btn:hover {
+    transform: translate(-2px, -2px) !important;
+    box-shadow: 6px 6px 0px 0px var(--neo-dark) !important;
+    color: var(--neo-dark) !important;
+}
+
+.btn:active,
+.btn:focus {
+    transform: translate(2px, 2px) !important;
+    box-shadow: 0px 0px 0px 0px var(--neo-dark) !important;
+    color: var(--neo-dark) !important;
+}
+
+.btn-sm {
+    padding: 5px 10px !important;
+    font-size: 12px !important;
+    box-shadow: 2px 2px 0px 0px var(--neo-dark) !important;
+}
+
+.btn-sm:hover {
+    transform: translate(-1px, -1px) !important;
+    box-shadow: 3px 3px 0px 0px var(--neo-dark) !important;
+}
+
+.btn-sm:active {
+    transform: translate(1px, 1px) !important;
+    box-shadow: 0px 0px 0px 0px var(--neo-dark) !important;
+}
+
+.btn-primary {
+    background-color: var(--neo-primary) !important;
+    border-color: var(--neo-dark) !important;
+}
+
+.btn-secondary {
+    background-color: #E2E8F0 !important;
+    border-color: var(--neo-dark) !important;
+}
+
+.btn-success {
+    background-color: var(--neo-success) !important;
+    border-color: var(--neo-dark) !important;
+}
+
+.btn-danger {
+    background-color: var(--neo-danger) !important;
+    border-color: var(--neo-dark) !important;
+}
+
+.btn-warning {
+    background-color: var(--neo-warning) !important;
+    border-color: var(--neo-dark) !important;
+}
+
+.btn-info {
+    background-color: var(--neo-info) !important;
+    border-color: var(--neo-dark) !important;
+}
+
+/* Badges override */
+.badge {
+    border: 2px solid var(--neo-dark) !important;
+    box-shadow: 2px 2px 0px 0px var(--neo-dark) !important;
+    border-radius: 6px !important;
+    font-weight: 800 !important;
+    color: var(--neo-dark) !important;
+    padding: 6px 12px !important;
+    text-transform: uppercase;
+    font-size: 11px !important;
+}
+
+.badge-primary {
+    background-color: var(--neo-primary) !important;
+}
+
+.badge-secondary {
+    background-color: #CBD5E1 !important;
+}
+
+.badge-success {
+    background-color: var(--neo-success) !important;
+}
+
+.badge-warning {
+    background-color: var(--neo-warning) !important;
+}
+
+.badge-danger {
+    background-color: var(--neo-danger) !important;
+}
+
+.badge-info {
+    background-color: var(--neo-info) !important;
+}
+
+/* Tables Styling */
+.table {
+    border: var(--neo-border) !important;
+    border-radius: 8px !important;
+    overflow: hidden !important;
+    background-color: #FFFFFF !important;
+}
+
+.table th {
+    background-color: var(--neo-primary) !important;
+    color: var(--neo-dark) !important;
+    font-weight: 800 !important;
+    border-bottom: var(--neo-border) !important;
+    border-top: none !important;
+    text-transform: uppercase;
+    font-size: 12px;
+    letter-spacing: 0.5px;
+    padding: 15px !important;
+}
+
+.table td {
+    border-bottom: 2px solid var(--neo-dark) !important;
+    color: var(--neo-dark) !important;
+    padding: 12px 15px !important;
+    font-weight: 600 !important;
+}
+
+.table-striped tbody tr:nth-of-type(odd) {
+    background-color: #FFFDF8 !important;
+}
+
+.table-striped tbody tr:nth-of-type(even) {
+    background-color: #FFFFFF !important;
+}
+
+/* DataTables elements override */
+.dataTables_wrapper .dataTables_filter input {
+    border: var(--neo-border) !important;
+    border-radius: 8px !important;
+    box-shadow: 2px 2px 0px var(--neo-dark) !important;
+    padding: 5px 10px !important;
+    font-weight: 600 !important;
+}
+
+.dataTables_wrapper .dataTables_length select {
+    border: var(--neo-border) !important;
+    border-radius: 8px !important;
+    box-shadow: 2px 2px 0px var(--neo-dark) !important;
+    padding: 5px 10px !important;
+    font-weight: 600 !important;
+}
+
+/* Alert Boxes */
+.alert {
+    border: var(--neo-border) !important;
+    box-shadow: 4px 4px 0px 0px var(--neo-dark) !important;
+    border-radius: 10px !important;
+    color: var(--neo-dark) !important;
+    font-weight: 700 !important;
+}
+
+.alert-success {
+    background-color: var(--neo-success) !important;
+}
+
+.alert-danger {
+    background-color: var(--neo-danger) !important;
+}
+
+.alert-warning {
+    background-color: var(--neo-warning) !important;
+}
+
+/* Dropdown Menu overrides */
+.dropdown-menu {
+    border: var(--neo-border) !important;
+    box-shadow: 4px 4px 0px var(--neo-dark) !important;
+    border-radius: 8px !important;
+    background-color: #FFFFFF !important;
+    padding: 10px !important;
+}
+
+.dropdown-item {
+    font-weight: 700 !important;
+    color: var(--neo-dark) !important;
+    border-radius: 6px !important;
+    transition: all 0.1s ease-in-out !important;
+    padding: 8px 15px !important;
+}
+
+.dropdown-item:hover {
+    background-color: var(--neo-primary) !important;
+    color: var(--neo-dark) !important;
+}
+
+/* Custom PlayStation Lounges Cards (like the stats boxes style) */
+.project-icon {
+    border: 2px solid var(--neo-dark) !important;
+    box-shadow: 2px 2px 0px var(--neo-dark) !important;
+    color: var(--neo-dark) !important;
+}
+
+.btn-light {
+    background-color: #F8F9FA !important;
+    border-color: var(--neo-dark) !important;
+}
+
+.btn-light:hover {
+    background-color: #E2E8F0 !important;
+}

@@ -1,0 +1,478 @@
+# Walkthrough Lengkap Sistem Rental PlayStation
+
+Dokumen ini berisi dokumentasi lengkap sistem aplikasi Rental PlayStation, mulai dari alur pembuatan, skema basis data (tabel), pembatasan bisnis (ketentuan), penjelasan rute (routing), penjelasan kode controller dan fungsinya, penjelasan berkas-berkas tampilan (view), hingga alur penggunaan aplikasi.
+
+---
+
+## 🛠️ 1. Alur Pembuatan Sistem (Dari Awal Sampai Akhir)
+
+Aplikasi ini dikembangkan menggunakan framework PHP **Laravel** dengan alur kerja berikut:
+
+1.  **Tahap Perencanaan (Planning)**: Menentukan entitas bisnis (Pengguna, Pelanggan, PlayStation, Rental, Pembayaran, dan Tarif) serta merancang hubungan (relasi) antar entitas tersebut.
+2.  **Setup Project & Autentikasi**: Menginstal Laravel, mengonfigurasi database pada file `.env`, dan memasang paket autentikasi (seperti Laravel Breeze) untuk fitur login admin.
+3.  **Pembuatan Database (Migrations)**: Membuat file migrasi untuk merancang skema tabel database di folder `database/migrations/`.
+4.  **Pembuatan Model & Relasi ORM (Eloquent)**: Membuat berkas model di `app/Models/` dan mendefinisikan hubungan antartabel (seperti *One-to-Many* atau *Belongs-To*) agar proses pengambilan data (*join*) lebih mudah.
+5.  **Pembuatan Logic Aplikasi (Controllers)**: Menulis backend controllers di `app/Http/Controllers/` untuk memproses logika sewa, menghitung durasi menit secara otomatis, menghitung tarif, serta validasi input.
+6.  **Pembuatan Interface (Views & CSS)**: Mendesain tampilan menggunakan template engine **Laravel Blade** dan mempercantiknya menggunakan gaya desain **Neubrutalism CSS** yang modern, tegas, dan kontras.
+7.  **Pembuatan Rute (Routing & Middleware)**: Mendaftarkan URL di file `routes/web.php` dan melindunginya menggunakan middleware `auth` agar halaman admin tidak bisa diakses secara ilegal tanpa login.
+8.  **Uji Coba Sistem (Testing)**: Menjalankan aplikasi dengan perintah `php artisan serve` untuk menguji fungsionalitas utama seperti kalkulasi tarif dinamis, validasi khusus tipe `PLAYBOX`, cetak struk, dan ekspor laporan keuangan.
+
+---
+
+## 🚀 2. Fitur-Fitur yang Digunakan dalam Aplikasi
+
+*   **Autentikasi & Profil**: Registrasi admin baru, login, logout aman, serta pembaruan profil admin.
+*   **Manajemen PlayStation (CRUD)**: Menambah, melihat, mengedit, dan menghapus unit PS. Memiliki status dinamis: `Tersedia`, `Digunakan`, dan `Maintenance`.
+*   **Manajemen Pelanggan (CRUD)**: Mengelola database pelanggan (nama, nomor HP, alamat).
+*   **Pengaturan Tarif**: Menentukan tarif dasar per jam berdasarkan tipe PlayStation (misalnya PS3, PS4, PS5).
+*   **Transaksi Sewa Real-time**: Mendukung durasi sewa tetap (Fixed) atau durasi bebas (Open Play), serta validasi kondisional khusus untuk tipe unit `PLAYBOX`.
+*   **Stop Rental & Kalkulasi Tarif Otomatis**: Fitur untuk menyudahi sewa yang secara otomatis menghitung lama bermain dalam menit, mengonversinya ke biaya rupiah, membulatkan biaya ke ratusan terdekat, serta mengembalikan status PS ke `Tersedia`.
+*   **Kasir & Pembayaran**: Memproses pembayaran dengan metode Tunai, QRIS, atau Transfer serta mencetak struk nota belanja.
+*   **Laporan Keuangan & Ekspor**: Halaman rekap pendapatan harian dan bulanan, serta fitur ekspor laporan ke file **Excel (CSV)** dan cetak format **PDF**.
+
+---
+
+## 🗄️ 3. Apa yang Digunakan untuk Membuat Tabel?
+
+Pembuatan struktur tabel database pada sistem ini menggunakan dua fitur utama Laravel:
+
+### A. Laravel Migrations & Schema Builder
+Berfungsi untuk membuat dan memodifikasi struktur tabel di database MySQL/MariaDB melalui kode PHP. Berikut adalah berkas migrasi tabel yang digunakan:
+1.  **create_users_table**: Membuat tabel `users` untuk kredensial login admin.
+2.  **create_customers_table**: Membuat tabel `customers` (kolom: `nama`, `no_hp`, `alamat`).
+3.  **create_playstations_table**: Membuat tabel `playstations` (kolom: `kode_ps`, `nama_ps`, `tipe`, `tarif_per_jam`, `status`).
+4.  **create_rentals_table**: Membuat tabel `rentals` (mencatat transaksi sewa, `jam_mulai`, `jam_selesai`, `durasi`, `total_bayar`, `status`).
+5.  **create_payments_table**: Membuat tabel `payments` (mencatat pembayaran, `metode`, `jumlah`, `status` Lunas/Belum Lunas).
+6.  **create_tariffs_table**: Membuat tabel `tariffs` untuk acuan tarif standar per tipe PS.
+
+### B. Eloquent ORM Models (Relasi Tabel)
+Model diletakkan di `app/Models/` untuk menghubungkan tabel database dengan objek PHP. Relasi *join* didefinisikan di sini:
+*   Model **Rental** melakukan *join* ke tabel pelanggan dan playstation melalui metode `belongsTo()`.
+*   Model **Customer** terhubung ke banyak rental menggunakan metode `hasMany()`.
+
+---
+
+## 🔒 4. Apa yang Digunakan agar Fitur Berjalan Sesuai Ketentuan?
+
+Untuk menjaga agar aplikasi berjalan sesuai aturan bisnis (constraints/kondisi) yang telah ditentukan, sistem memanfaatkan komponen-komponen berikut:
+
+*   **Validasi Input Form (`$request->validate()`)**: Digunakan agar data yang masuk ke database tidak kosong atau salah format.
+*   **Pustaka Pengolah Waktu (Carbon)**: Digunakan untuk mencatat waktu mulai sewa secara presisi dan menghitung selisih waktu bermain aktual dalam satuan menit.
+*   **Fungsi Matematika PHP & Aturan Pembulatan**: Membulatkan hasil perkiraan tarif ke ratusan rupiah terdekat menggunakan fungsi `round(..., -2)` dan menetapkan tarif sewa minimal Rp 500 menggunakan fungsi `max(500, $total_bayar)`.
+*   **Kondisional Database & Integritas Relasi**: Form sewa baru hanya menampilkan PlayStation yang berstatus `'Tersedia'` (`where('status', 'Tersedia')`) dan mencegah terhapusnya master tipe tarif apabila masih ada unit PS dengan tipe tersebut di database.
+*   **Middleware Keamanan (`auth`)**: Semua rute di dalam `Route::middleware(['auth'])` dilindungi agar hanya pengguna yang sudah berhasil login yang dapat mengakses menu admin.
+
+---
+
+## 🌐 5. Berkas Rute Aplikasi (Routing - `routes/web.php`)
+
+Rute (routes) bertugas memetakan URL yang dimasukkan pengguna ke Controller yang memproses logika. Di bawah ini adalah kode lengkap `routes/web.php` beserta fungsinya:
+
+```php
+// Rute Grup Admin (Wajib Login via Middleware 'auth')
+Route::middleware(['auth'])->group(function () {
+    
+    // Halaman Dashboard Utama
+    Route::get('/dashboard', [HomeController::class, 'index'])->name('dashboard');
+
+    // CRUD PlayStation 
+    Route::resource('admin/playstations', PlaystationController::class)->names([...]);
+
+    // CRUD Pelanggan 
+    Route::resource('admin/customers', CustomerController::class)->names([...]);
+
+    // Transaksi Rental PS (Mulai sewa berjalan dan penghentian sewa)
+    Route::get('admin/rentals', [RentalController::class, 'index'])->name('rentals.index');
+    Route::get('admin/rentals/create', [RentalController::class, 'create'])->name('rentals.create');
+    Route::post('admin/rentals', [RentalController::class, 'store'])->name('rentals.store');
+    Route::post('admin/rentals/{id}/stop', [RentalController::class, 'stop'])->name('rentals.stop');
+
+    // Proses Pembayaran Kasir
+    Route::get('admin/payments', [PaymentController::class, 'index'])->name('payments.index');
+    Route::get('admin/payments/{rental_id}/checkout', [PaymentController::class, 'checkout'])->name('payments.checkout');
+    Route::post('admin/payments', [PaymentController::class, 'store'])->name('payments.store');
+    Route::get('admin/payments/{id}/receipt', [PaymentController::class, 'receipt'])->name('payments.receipt');
+
+    // Laporan Keuangan Keuntungan Rental
+    Route::get('admin/reports', [ReportController::class, 'index'])->name('reports.index');
+    Route::get('admin/reports/export/excel', [ReportController::class, 'exportExcel'])->name('reports.export.excel');
+    Route::get('admin/reports/export/pdf', [ReportController::class, 'exportPdf'])->name('reports.export.pdf');
+
+    // CRUD Pengguna (Manajemen Akun Login Karyawan/Admin Baru)
+    Route::resource('admin/users', UserController::class)->names([...]);
+
+    // Konfigurasi Tarif Per Jam PlayStation (Khusus Admin Utama)
+    Route::get('admin/tariffs', [TariffController::class, 'index'])->name('tariffs.index');
+    Route::post('admin/tariffs', [TariffController::class, 'update'])->name('tariffs.update');
+    Route::post('admin/tariffs/store', [TariffController::class, 'store'])->name('tariffs.store');
+    Route::delete('admin/tariffs/{id}', [TariffController::class, 'destroy'])->name('tariffs.destroy');
+});
+```
+
+---
+
+## 📂 6. Codingan Controller & Penjelasan Fungsinya
+
+Controller adalah bagian dari sistem yang menangani pemrosesan logika bisnis aplikasi. Berikut adalah penjelasan baris program (*codingan*) dari seluruh Controller yang diterapkan:
+
+### 📊 A. HomeController (`app/Http/Controllers/HomeController.php`)
+Mengatur penampilan ringkasan statistik pada Dashboard utama admin.
+
+```php
+public function index()
+{
+    // 1. Mengambil data ringkasan widget (statistis global)
+    $totalPs = Playstation::count();
+    $psTersedia = Playstation::where('status', 'Tersedia')->count();
+    $psDigunakan = Playstation::where('status', 'Digunakan')->count();
+    $psMaintenance = Playstation::where('status', 'Maintenance')->count();
+    $totalCustomer = Customer::count();
+    
+    // Pendapatan hari ini dan bulan ini (hanya menghitung pembayaran berstatus 'Lunas')
+    $pendapatanHariIni = Payment::where('status', 'Lunas')
+        ->whereDate('created_at', Carbon::today())
+        ->sum('jumlah');
+        
+    $pendapatanBulanIni = Payment::where('status', 'Lunas')
+        ->whereMonth('created_at', Carbon::now()->month)
+        ->whereYear('created_at', Carbon::now()->year)
+        ->sum('jumlah');
+
+    // 2. Data Grafik Pendapatan Mingguan (7 Hari Terakhir)
+    $dailyRevenue = ['labels' => [], 'data' => []];
+    for ($i = 6; $i >= 0; $i--) {
+        $date = Carbon::today()->subDays($i);
+        $sum = Payment::where('status', 'Lunas')->whereDate('created_at', $date)->sum('jumlah');
+        $dailyRevenue['labels'][] = $date->format('d M');
+        $dailyRevenue['data'][] = (int) $sum;
+    }
+
+    // 3. Mengambil aktivitas terbaru (5 Rental & Pembayaran Terakhir)
+    $recentRentals = Rental::with(['customer', 'playstation'])->latest()->take(5)->get();
+    $recentPayments = Payment::with(['rental.customer'])->latest()->take(5)->get();
+
+    return view('dashboard', compact(...));
+}
+```
+
+---
+
+### 🎮 B. PlaystationController (`app/Http/Controllers/PlaystationController.php`)
+Mengatur penambahan, pengeditan, serta sinkronisasi harga sewa per unit PlayStation.
+
+```php
+public function store(Request $request)
+{
+    $request->validate([
+        'kode_ps' => 'required|unique:playstations,kode_ps',
+        'nama_ps' => 'required',
+        'tipe' => 'required',
+        'status' => 'required'
+    ]);
+
+    // Mengambil tarif per jam dari tabel tarif berdasarkan tipe PlayStation yang dipilih
+    $tariff = Tariff::where('tipe_ps', $request->tipe)->first();
+    $tarif_per_jam = $tariff ? $tariff->tarif : 0;
+
+    // Simpan unit PS baru dengan harga yang tersinkron otomatis
+    Playstation::create([
+        'kode_ps' => $request->kode_ps,
+        'nama_ps' => $request->nama_ps,
+        'tipe' => $request->tipe,
+        'tarif_per_jam' => $tarif_per_jam,
+        'status' => $request->status,
+    ]);
+
+    return redirect()->route('playstations.index')->with('success', 'PlayStation berhasil ditambahkan.');
+}
+```
+
+---
+
+### 👥 C. CustomerController (`app/Http/Controllers/CustomerController.php`)
+Mengatur manajemen data profil pelanggan dan menampilkan riwayat sewa mereka secara personal.
+
+```php
+public function show($id)
+{
+    // Eager Loading (join) untuk memuat profil pelanggan sekaligus riwayat sewa, unit PS, dan pembayarannya
+    $customer = Customer::with(['rentals' => function($q) {
+        $q->latest();
+    }, 'rentals.playstation', 'rentals.payment'])->findOrFail($id);
+
+    return view('admin.customers.show', compact('customer'));
+}
+```
+
+---
+
+### ⏱️ D. RentalController (`app/Http/Controllers/RentalController.php`)
+Mengatur transaksi sewa, validasi dinamis tipe PLAYBOX, penghitungan durasi riil bermain, dan pembulatan biaya.
+
+```php
+public function store(Request $request)
+{
+    $ps = Playstation::findOrFail($request->playstation_id);
+    
+    // Ketentuan bisnis: PLAYBOX wajib menyertakan No HP & Alamat lengkap
+    $isPlaybox = (str_replace(' ', '', strtoupper($ps->tipe)) === 'PLAYBOX');
+    $rules = [
+        'customer_name' => 'required|string|max:255',
+        'playstation_id' => 'required|exists:playstations,id',
+        'durasi' => 'required|numeric|min:0'
+    ];
+    if ($isPlaybox) {
+        $rules['no_hp'] = 'required|string|min:5|max:50';
+        $rules['alamat'] = 'required|string|min:5|max:1000';
+    }
+
+    $request->validate($rules);
+
+    // Proses Simpan / Update profil pelanggan otomatis
+    $customer = Customer::updateOrCreate(
+        ['nama' => $request->customer_name],
+        ['no_hp' => $request->no_hp ?: '-', 'alamat' => $request->alamat ?: '-']
+    );
+
+    // Set draf rental sewa & set status PlayStation ke 'Digunakan'
+    $rental = Rental::create([...]);
+    $ps->update(['status' => 'Digunakan']);
+}
+
+public function stop($id)
+{
+    $rental = Rental::with('playstation')->findOrFail($id);
+    $rental->playstation->update(['status' => 'Tersedia']); // Bebaskan PS
+
+    // Hitung durasi aktual bermain dalam menit menggunakan Carbon
+    $diffInMinutes = $rental->jam_mulai->diffInMinutes(Carbon::now());
+    $harga_per_menit = $rental->playstation->tarif_per_jam / 60;
+    
+    // Pembulatan ke ratusan terdekat (contoh: Rp 5.250 dibulatkan menjadi Rp 5.300 / Rp 5.200)
+    $total_bayar = round($harga_per_menit * max(1, $diffInMinutes), -2);
+    $total_bayar = max(500, $total_bayar); // Proteksi biaya minimal Rp 500
+
+    $rental->update([
+        'status' => 'Selesai',
+        'jam_selesai' => Carbon::now(),
+        'durasi' => round($diffInMinutes / 60, 2),
+        'total_bayar' => $total_bayar
+    ]);
+
+    // Update draf tagihan kasir
+    Payment::where('rental_id', $rental->id)->update(['jumlah' => $total_bayar]);
+}
+```
+
+---
+
+### 💳 E. PaymentController (`app/Http/Controllers/PaymentController.php`)
+Mengatur proses pembayaran kasir (checkout), metode bayar, dan visual struk pembayaran.
+
+```php
+public function index(Request $request)
+{
+    $query = Payment::with(['rental.customer', 'rental.playstation']);
+
+    // Filter dinamis berdasarkan Rentang Tanggal
+    if ($request->filled('start_date') && $request->filled('end_date')) {
+        $query->whereBetween('created_at', [
+            Carbon::parse($request->start_date)->startOfDay(),
+            Carbon::parse($request->end_date)->endOfDay()
+        ]);
+    }
+    // Filter dinamis pencarian Nama Pelanggan
+    if ($request->filled('customer')) {
+        $query->whereHas('rental.customer', function($q) use ($request) {
+            $q->where('nama', 'like', '%' . $request->customer . '%');
+        });
+    }
+
+    $payments = $query->latest()->get();
+    return view('admin.payments.index', compact('payments'));
+}
+
+public function store(Request $request)
+{
+    $request->validate([
+        'rental_id' => 'required|exists:rentals,id',
+        'metode' => 'required|in:Tunai,QRIS,Transfer',
+        'status' => 'required|in:Lunas,Belum Lunas'
+    ]);
+
+    $rental = Rental::findOrFail($request->rental_id);
+    
+    // Perbarui invoice pembayaran menjadi lunas
+    Payment::where('rental_id', $rental->id)->firstOrFail()->update([
+        'metode' => $request->metode,
+        'status' => $request->status,
+        'jumlah' => $rental->total_bayar
+    ]);
+
+    return redirect()->route('payments.receipt', $rental->payment->id);
+}
+```
+
+---
+
+### 📊 F. ReportController (`app/Http/Controllers/ReportController.php`)
+Mengatur filter pendapatan keuangan harian/bulanan serta ekspor laporan ke Excel (CSV) & PDF.
+
+```php
+public function exportExcel(Request $request)
+{
+    $type = $request->get('type', 'daily');
+    $dateStr = $request->get('date', date('Y-m-d'));
+    $monthStr = $request->get('month', date('Y-m'));
+
+    $headers = [
+        "Content-type"        => "text/csv",
+        "Content-Disposition" => "attachment; filename=laporan-" . $type . ".csv",
+        "Pragma"              => "no-cache",
+        "Expires"             => "0"
+    ];
+
+    $callback = function() use ($type, $dateStr, $monthStr) {
+        $file = fopen('php://output', 'w');
+        fputs($file, "\xEF\xBB\xBF"); // BOM UTF-8 agar kompatibel dengan Excel versi Windows (Bahasa Indonesia)
+
+        fputcsv($file, ['No', 'Nomor Transaksi', 'Pelanggan', 'PlayStation', 'Durasi (Jam)', 'Total Bayar (Rp)', 'Metode Pembayaran', 'Status']);
+
+        // Dapatkan data pembayaran berstatus lunas
+        $payments = Payment::with(['rental.customer', 'rental.playstation'])->where('status', 'Lunas');
+        if ($type == 'daily') {
+            $payments->whereDate('created_at', $dateStr);
+        } else {
+            $carbon = Carbon::parse($monthStr . '-01');
+            $payments->whereMonth('created_at', $carbon->month)->whereYear('created_at', $carbon->year);
+        }
+        
+        $total = 0;
+        foreach ($payments->get() as $index => $payment) {
+            fputcsv($file, [
+                $index + 1,
+                'TRX-' . str_pad($payment->rental->id, 5, '0', STR_PAD_LEFT),
+                $payment->rental->customer->nama,
+                $payment->rental->playstation->kode_ps,
+                $payment->rental->formatted_durasi,
+                $payment->jumlah,
+                $payment->metode,
+                $payment->status
+            ]);
+            $total += $payment->jumlah;
+        }
+        fputcsv($file, []);
+        fputcsv($file, ['', '', '', '', 'TOTAL PENDAPATAN', $total, '', '']);
+        fclose($file);
+    };
+
+    return response()->stream($callback, 200, $headers);
+}
+```
+
+---
+
+### 🔑 G. UserController (`app/Http/Controllers/UserController.php`)
+Mengatur manajemen hak akses login admin/karyawan, melakukan enkripsi sandi (*hashing*), dan proteksi keamanan akun.
+
+```php
+public function __construct()
+{
+    // Keamanan: Hanya peran Admin / Pemilik yang diperbolehkan membuka halaman manajemen user
+    $this->middleware(function ($request, $next) {
+        $user = auth()->user();
+        if ($user && ($user->isAdmin() || $user->isPemilik())) {
+            return $next($request);
+        }
+        abort(403, 'Akses ditolak.');
+    });
+}
+
+public function store(Request $request)
+{
+    $request->validate([
+        'name' => 'required',
+        'email' => 'required|email|unique:users,email',
+        'password' => 'required|min:6',
+        'role' => 'required|in:Admin,Kasir,Pemilik'
+    ]);
+
+    User::create([
+        'name' => $request->name,
+        'email' => $request->email,
+        'password' => Hash::make($request->password), // Enkripsi password menggunakan bcrypt
+        'role' => $request->role
+    ]);
+
+    return redirect()->route('users.index')->with('success', 'Pengguna berhasil ditambahkan.');
+}
+
+public function destroy($id)
+{
+    // Keamanan: Mencegah admin menghapus akun miliknya sendiri yang sedang dipakai login
+    if (auth()->id() == $id) {
+        return redirect()->route('users.index')->with('error', 'Anda tidak dapat menghapus akun Anda sendiri.');
+    }
+
+    User::findOrFail($id)->delete();
+    return redirect()->route('users.index')->with('success', 'Pengguna berhasil dihapus.');
+}
+```
+
+---
+
+## 🎨 7. Penjelasan Berkas Tampilan (View Layer - `resources/views/admin/`)
+
+Folder `views/admin/` berisi semua berkas tampilan UI yang digunakan untuk mengelola fitur-fitur admin. Semua berkas di dalamnya menggunakan template engine **Laravel Blade** dan menggunakan layout utama `layouts/admin.blade.php`.
+
+### 👥 A. Folder `customers/` (Manajemen Pelanggan)
+*   **`index.blade.php`**: Menampilkan tabel seluruh pelanggan terdaftar beserta pencarian dan tombol menuju riwayat rental atau edit.
+*   **`create.blade.php`**: Form tambah data pelanggan baru (Nama, Nomor HP, Alamat).
+*   **`edit.blade.php`**: Form untuk memperbarui data pelanggan.
+*   **`show.blade.php`**: Halaman profil pelanggan yang menampilkan detail data pribadi sekaligus tabel riwayat rental (PlayStation apa saja yang pernah disewa, durasi, total biaya, dan status pembayarannya).
+
+### 🎮 B. Folder `playstations/` (Manajemen Unit PlayStation)
+*   **`index.blade.php`**: Menampilkan daftar unit PlayStation yang dimiliki beserta kodenya, tarif per jam, dan label status warna-warni (`Tersedia`, `Digunakan`, `Maintenance`) bergaya Neubrutalism.
+*   **`create.blade.php`**: Form mendaftarkan unit PS baru (memilih tipe PS dan menginput kode unik konsol).
+*   **`edit.blade.php`**: Form mengubah informasi unit PlayStation.
+
+### 💰 C. Folder `tariffs/` (Pengaturan Tarif)
+*   **`index.blade.php`**: Halaman satu pintu untuk mengatur daftar harga sewa per jam untuk masing-masing tipe PlayStation (PS3, PS4, PS5, PLAYBOX). Juga memuat form cepat untuk menambahkan tipe PS baru.
+
+### ⏱️ D. Folder `rentals/` (Transaksi Sewa Berjalan)
+*   **`index.blade.php`**: Panel kontrol utama pemantauan rental. Menampilkan card unit PS yang sedang aktif dimainkan pelanggan lengkap dengan penghitung waktu (*timer*) berjalan dan tombol **Stop Sewa** yang menonjol.
+*   **`create.blade.php`**: Form untuk memulai rental baru. Berisi pilihan konsol PS yang berstatus "Tersedia", input nama pelanggan, serta opsi durasi (desimal jam atau 0 untuk sewa bebas). Jika PS yang dipilih bertipe PLAYBOX, kolom No HP dan Alamat otomatis wajib diisi.
+
+### 💳 E. Folder `payments/` (Kasir & Transaksi Keuangan)
+*   **`index.blade.php`**: Menampilkan daftar riwayat seluruh pembayaran di kasir, lengkap dengan pencarian nama pelanggan, pencarian kode PS, dan filter rentang tanggal transaksi.
+*   **`checkout.blade.php`**: Halaman kasir sesaat setelah rental dihentikan. Menampilkan rincian akhir sewa, total tagihan, pilihan metode pembayaran (Tunai, QRIS, Transfer), dan tombol konfirmasi Lunas.
+*   **`receipt.blade.php`**: Menampilkan visual **Struk Pembayaran / Nota Transaksi** bergaya neubrutalism yang bersih dan siap cetak menggunakan printer thermal atau kertas biasa (ada tombol cetak otomatis).
+
+### 📊 F. Folder `reports/` (Laporan Keuangan)
+*   **`index.blade.php`**: Halaman rekapitulasi data keuangan. Berisi ringkasan total pendapatan dan frekuensi transaksi harian & bulanan beserta tabel rincian transaksi sukses. Dilengkapi tombol ekspor ke Excel (CSV) dan print PDF.
+*   **`print.blade.php`**: Layout khusus tanpa sidebar/navbar admin, dirancang murni untuk dicetak ke kertas fisik atau disimpan sebagai file PDF laporan bulanan/harian.
+
+### 🔑 G. Folder `users/` (Manajemen Akun Admin)
+*   **`index.blade.php`**: Menampilkan tabel daftar akun admin/pemilik yang berhak masuk ke sistem beserta perannya.
+*   **`create.blade.php`**: Form pendaftaran akun admin baru.
+*   **`edit.blade.php`**: Form edit kredensial akun admin.
+
+---
+
+## 📈 8. Alur Penggunaan Aplikasi (Workflow)
+
+```mermaid
+graph TD
+    A[Mulai: Login Admin] --> B[Masuk ke Dashboard]
+    B --> C[Setup Master Data: Input PlayStation, Pelanggan, & Tarif]
+    C --> D[Mulai Sewa / Rental Baru]
+    D -->|Pilih PlayStation & Pelanggan| E{Tentukan Durasi}
+    E -->|Isi Durasi Tetap, Misal: 2 Jam| F[Sewa Berjalan dg Durasi Tetap]
+    E -->|Isi Durasi 0 / Open Play| G[Sewa Berjalan dg Durasi Bebas]
+    F --> H[Klik Tombol 'Stop' Saat Selesai]
+    G --> H[Klik Tombol 'Stop' Saat Selesai]
+    H -->|Sistem Hitung Durasi Aktual & Biaya| I[Masuk Halaman Checkout Kasir]
+    I -->|Pilih Metode Pembayaran & Klik Simpan| J[Cetak Nota / Struk Pembayaran]
+    J --> K[Lihat Rekap & Ekspor Laporan Bulanan/Harian]
+    K --> L[Selesai]
+```
