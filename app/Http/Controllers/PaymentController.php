@@ -73,6 +73,13 @@ class PaymentController extends Controller
         ]);
 
         $rental = Rental::findOrFail($request->rental_id);
+
+        if ($rental->status !== 'Selesai') {
+            return redirect()->back()->withErrors([
+                'rental_id' => 'Rental harus diselesaikan sebelum pembayaran diproses.',
+            ]);
+        }
+
         $payment = Payment::where('rental_id', $rental->id)->firstOrFail();
 
         $payment->update([
