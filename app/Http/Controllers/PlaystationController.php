@@ -115,9 +115,20 @@ class PlaystationController extends Controller
     /**
      * Hapus data unit PlayStation dari database.
      */
-    public function destroy($id)
+        public function destroy($id)
     {
         $playstation = Playstation::findOrFail($id);
+
+        if ($playstation->status === 'Digunakan') {
+            return redirect()->route('playstation.index')
+                ->with('error', 'PlayStation tidak dapat dihapus karena sedang digunakan.');
+        }
+
+        if ($playstation->rentals()->exists()) {
+            return redirect()->route('playstation.index')
+                ->with('error', 'PlayStation tidak dapat dihapus karena memiliki riwayat transaksi rental.');
+        }
+
         $playstation->delete();
         return redirect()->route('playstation.index')->with('success', 'PlayStation berhasil dihapus.');
     }
