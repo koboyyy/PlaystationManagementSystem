@@ -87,14 +87,14 @@ class RentalController extends Controller
 
         $request->validate($rules);
 
-        // Pemeriksaan TV (dari pilihan pengguna atau TV yang terpasang otomatis)
+        // Pemeriksaan TV yang terpasang pada unit PlayStation (khusus rental non-Playbox)
         $tv = null;
-        if (!$isPlaybox && $request->customer_name) {
-            $tv = Tv::where('nomor_tv', $request->customer_name)->first();
-            if ($tv) {
-                if ($tv->status !== 'Tersedia') {
-                    return redirect()->back()->withErrors(['customer_name' => 'TV ini (' . $tv->nomor_tv . ') sedang digunakan oleh rental lain.']);
-                }
+        if (!$isPlaybox) {
+            $tv = $request->filled('tv_id') ? Tv::find($request->tv_id) : $ps->tv;
+            if ($tv && $tv->status !== 'Tersedia') {
+                return redirect()->back()->withErrors([
+                    'playstation_id' => 'TV ini (' . $tv->nomor_tv . ') sedang tidak tersedia.',
+                ]);
             }
         }
 
