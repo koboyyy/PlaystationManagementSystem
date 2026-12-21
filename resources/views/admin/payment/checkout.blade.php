@@ -55,7 +55,7 @@
                     </tr>
                     <tr>
                         <th>Tarif PlayStation</th>
-                        <td>Rp {{ number_format($rental->playstation->tarif_per_jam, 0, ',', '.') }} / jam</td>
+                        <td>Rp {{ number_format($rental->tarif_efektif, 0, ',', '.') }} / jam</td>
                     </tr>
                     <tr>
                         <th>Waktu Rental</th>

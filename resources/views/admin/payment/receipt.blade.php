@@ -80,7 +80,7 @@
                     </div>
                     <div class="d-flex justify-content-between mb-2">
                         <span>Tarif     :</span>
-                        <strong>Rp {{ number_format($payment->rental->playstation->tarif_per_jam, 0, ',', '.') }} / jam</strong>
+                        <strong>Rp {{ number_format($payment->rental->tarif_efektif, 0, ',', '.') }} / jam</strong>
                     </div>
                     <div class="text-center my-3">
                         <span style="letter-spacing: 1px;">-----------------------------</span>
