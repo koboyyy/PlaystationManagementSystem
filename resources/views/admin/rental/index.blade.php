@@ -39,6 +39,28 @@
         </div>
     @endif
 
+    @if(session('error'))
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            {{ session('error') }}
+            <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                <span aria-hidden="true">&times;</span>
+            </button>
+        </div>
+    @endif
+
+    @if($errors->any())
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <ul class="mb-0">
+                @foreach($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+            <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                <span aria-hidden="true">&times;</span>
+            </button>
+        </div>
+    @endif
+
     <div class="row">
         @forelse($activeRentals as $rental)
         <div class="col-xl-4 col-lg-6 col-md-6 mb-30 rental-card" id="rental-card-{{ $rental->id }}">
@@ -157,19 +179,20 @@
                                         <div class="col-7">
                                             <div class="form-group mb-0">
                                                 <label for="custom_durasi-{{ $rental->id }}">Durasi Kustom</label>
-                                                <input type="number" class="form-control" name="custom_durasi" id="custom_durasi-{{ $rental->id }}" min="0.01" step="any" placeholder="Contoh: 45">
+                                                <input type="number" class="form-control custom-durasi-input" name="custom_durasi" id="custom_durasi-{{ $rental->id }}" min="0.01" max="1440" step="any" placeholder="Contoh: 45">
                                             </div>
                                         </div>
                                         <div class="col-5">
                                             <div class="form-group mb-0">
                                                 <label for="custom_satuan-{{ $rental->id }}">Satuan</label>
-                                                <select class="form-control" name="custom_satuan" id="custom_satuan-{{ $rental->id }}">
+                                                <select class="form-control custom-satuan-select" name="custom_satuan" id="custom_satuan-{{ $rental->id }}" data-id="{{ $rental->id }}">
                                                     <option value="menit" selected>Menit</option>
                                                     <option value="jam">Jam</option>
                                                 </select>
                                             </div>
                                         </div>
                                     </div>
+                                    <small class="form-text text-muted mt-1 text-left">Total durasi rental maksimal 24 jam.</small>
                                 </div>
                             </div>
                             <div class="modal-footer" style="border-top: var(--neo-border); justify-content: flex-end; gap: 10px;">
@@ -225,6 +248,18 @@
                 }
             });
         });
+        // Update max attribute based on custom unit (menit vs jam)
+        const unitSelects = document.querySelectorAll('.custom-satuan-select');
+        unitSelects.forEach(select => {
+            select.addEventListener('change', function() {
+                const id = this.getAttribute('data-id');
+                const customInput = document.getElementById(`custom_durasi-${id}`);
+                if (customInput) {
+                    customInput.max = this.value === 'jam' ? '24' : '1440';
+                }
+            });
+        });
+
         // Request notification permission
         if (Notification.permission !== "granted" && Notification.permission !== "denied") {
             Notification.requestPermission();
@@ -291,7 +326,7 @@
                             }
                         }
                     } else {
-                        const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+                        const hours = Math.floor(distance / (1000 * 60 * 60));
                         const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
                         const seconds = Math.floor((distance % (1000 * 60)) / 1000);
 

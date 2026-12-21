@@ -120,7 +120,8 @@
                     </select>
                     
                     <div id="custom_durasi_container" style="display: none;">
-                        <input class="form-control" type="number" id="durasi_custom" placeholder="Masukkan durasi kustom (dalam jam)" min="1" value="1">
+                        <input class="form-control" type="number" id="durasi_custom" placeholder="Masukkan durasi kustom (dalam jam)" min="1" max="24" value="1">
+                        <small class="form-text text-muted">Maksimal 24 jam.</small>
                     </div>
 
                     <input type="hidden" name="durasi" id="durasi" value="1">

@@ -74,7 +74,7 @@ class RentalController extends Controller
         $rules = [
             'customer_name' => 'required|string|max:255',
             'playstation_id' => 'required|exists:playstations,id',
-            'durasi' => 'required|numeric|min:0'
+            'durasi' => 'required|numeric|min:0|max:24'
         ];
 
         if ($isPlaybox) {
@@ -85,7 +85,9 @@ class RentalController extends Controller
             $rules['alamat'] = 'nullable|string|max:1000';
         }
 
-        $request->validate($rules);
+        $request->validate($rules, [
+            'durasi.max' => 'Durasi rental maksimal 24 jam.',
+        ]);
 
         // Pemeriksaan TV yang terpasang pada unit PlayStation (khusus rental non-Playbox)
         $tv = null;
@@ -244,6 +246,12 @@ class RentalController extends Controller
             return redirect()->back()->with('error', 'Rental sudah tidak berjalan.');
         }
 
+        if ($durasi_tambahan > 24) {
+            return redirect()->back()->withErrors([
+                'durasi' => 'Total durasi rental maksimal 24 jam.',
+            ]);
+        }
+
         $tarif_per_jam = $rental->playstation->tarif_per_jam;
 
         if ($rental->durasi == 0) {
@@ -280,6 +288,12 @@ class RentalController extends Controller
                 $new_durasi = $rental->durasi + $durasi_tambahan;
                 $new_total_bayar = $rental->total_bayar + ($tarif_per_jam * $durasi_tambahan);
             }
+        }
+
+        if ($new_durasi > 24) {
+            return redirect()->back()->withErrors([
+                'durasi' => 'Total durasi rental maksimal 24 jam.',
+            ]);
         }
 
         // Perbarui data transaksi sewa
