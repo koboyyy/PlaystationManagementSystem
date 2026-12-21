@@ -52,7 +52,7 @@ class RentalController extends Controller
                 return strpos(str_replace(' ', '', strtoupper($ps->tipe)), 'PLAYBOX') === false;
             });
         }
-        $tvs = Tv::whereIn('id', Playstation::whereNotNull('tv_id')->pluck('tv_id'))->get();
+        $tvs = Tv::where('status', 'Tersedia')->get();
 
         return view('admin.rental.create', compact('customers', 'playstations', 'type', 'tvs'));
     }
@@ -83,14 +83,22 @@ class RentalController extends Controller
         } else {
             $rules['no_hp'] = 'nullable|string|max:50';
             $rules['alamat'] = 'nullable|string|max:1000';
+            $rules['tv_id'] = 'nullable|exists:tvs,id';
         }
 
         $request->validate($rules);
 
-        // Pemeriksaan TV yang terpasang pada unit PlayStation (khusus rental non-Playbox)
+        // Pemeriksaan TV yang dipilih pengguna atau terpasang pada unit PlayStation (khusus rental non-Playbox)
         $tv = null;
         if (!$isPlaybox) {
-            $tv = $request->filled('tv_id') ? Tv::find($request->tv_id) : $ps->tv;
+            if ($request->filled('tv_id')) {
+                $tv = Tv::find($request->tv_id);
+            } elseif ($request->filled('customer_name')) {
+                $tv = Tv::where('nomor_tv', $request->customer_name)->first() ?? $ps->tv;
+            } else {
+                $tv = $ps->tv;
+            }
+
             if ($tv && $tv->status !== 'Tersedia') {
                 return redirect()->back()->withErrors([
                     'playstation_id' => 'TV ini (' . $tv->nomor_tv . ') sedang tidak tersedia.',
