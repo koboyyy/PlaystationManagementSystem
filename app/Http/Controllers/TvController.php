@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Models\Tv;
+use App\Models\Playstation;
+use App\Models\Rental;
 
 /**
  * Class TvController
@@ -82,6 +84,22 @@ class TvController extends Controller
     public function destroy($id)
     {
         $tv = Tv::findOrFail($id);
+
+        if ($tv->status === 'Digunakan') {
+            return redirect()->route('tv.index')
+                ->with('error', 'TV tidak dapat dihapus karena sedang digunakan.');
+        }
+
+        if (Playstation::where('tv_id', $tv->id)->exists()) {
+            return redirect()->route('tv.index')
+                ->with('error', 'TV tidak dapat dihapus karena masih terpasang pada unit PlayStation.');
+        }
+
+        if (Rental::where('tv_id', $tv->id)->exists()) {
+            return redirect()->route('tv.index')
+                ->with('error', 'TV tidak dapat dihapus karena memiliki riwayat transaksi rental.');
+        }
+
         $tv->delete();
         return redirect()->route('tv.index')->with('success', 'Data TV berhasil dihapus.');
     }
