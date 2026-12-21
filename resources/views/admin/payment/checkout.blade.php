@@ -61,7 +61,7 @@
                         <th>Waktu Rental</th>
                         <td>
                             Mulai : {{ $rental->jam_mulai->format('d/m/Y H:i') }}<br>
-                            Selesai: {{ $rental->jam_selesai->format('d/m/Y H:i') }}
+                            Selesai: {{ $rental->formatted_jam_selesai }}
                         </td>
                     </tr>
                     <tr>

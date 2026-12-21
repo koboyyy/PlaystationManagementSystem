@@ -91,4 +91,12 @@ class Rental extends Model
 
         return $hours . ' Jam' . ($minutes > 0 ? ' ' . $minutes . ' Menit' : '');
     }
+
+    /**
+     * Jam selesai terformat. Null (Open Play yang masih berjalan) tampil sebagai "-".
+     */
+    public function getFormattedJamSelesaiAttribute()
+    {
+        return $this->jam_selesai?->format('d/m/Y H:i') ?? '-';
+    }
 }

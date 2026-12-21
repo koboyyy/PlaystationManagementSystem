@@ -70,7 +70,7 @@
                             <small class="d-block text-muted">{{ $rental->playstation->nama_ps }}</small>
                         </td>
                         <td>{{ $rental->jam_mulai->format('d/m/Y H:i') }}</td>
-                        <td>{{ $rental->jam_selesai->format('d/m/Y H:i') }}</td>
+                        <td>{{ $rental->formatted_jam_selesai }}</td>
                         <td>{{ $rental->formatted_durasi }}</td>
                         <td>Rp {{ number_format($rental->total_bayar, 0, ',', '.') }}</td>
                         <td>
