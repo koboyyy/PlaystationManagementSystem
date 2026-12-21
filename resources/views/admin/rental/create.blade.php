@@ -172,6 +172,21 @@
         const previewTarif = document.getElementById('preview-tarif');
         const previewTotal = document.getElementById('preview-total');
 
+        const textInput = document.getElementById('customer_name_text');
+        const selectEl = document.getElementById('customer_name_select');
+        const hiddenInput = document.getElementById('customer_name_hidden');
+
+        function syncDefaultTvFromPlaystation() {
+            const selectedOption = psSelect.options[psSelect.selectedIndex];
+            if (selectedOption && selectedOption.value !== "") {
+                const tvNomor = selectedOption.getAttribute('data-tv-nomor');
+                selectEl.value = tvNomor ? tvNomor : '';
+            } else {
+                selectEl.value = '';
+            }
+            hiddenInput.value = selectEl.value;
+        }
+
         function updatePreview() {
             const selectedOption = psSelect.options[psSelect.selectedIndex];
             
@@ -194,9 +209,8 @@
                 const tarif = parseInt(selectedOption.getAttribute('data-tarif'));
                 const tipe = selectedOption.getAttribute('data-tipe');
 
-                if (tipe && tipe.replace(/\s+/g, '').toUpperCase().includes('PLAYBOX')) {
-                    isPlaybox = true;
-                }
+                // Gunakan tipe unit PS yang sedang dipilih sebagai sumber kebenaran mode Playbox
+                isPlaybox = Boolean(tipe && tipe.replace(/\s+/g, '').toUpperCase().includes('PLAYBOX'));
 
                 previewTipe.textContent = tipe;
                 previewTarif.textContent = "Rp " + tarif.toLocaleString('id-ID');
@@ -223,28 +237,16 @@
 
             const textContainer = document.getElementById('customer_name_input_container');
             const selectContainer = document.getElementById('customer_name_select_container');
-            const textInput = document.getElementById('customer_name_text');
-            const selectEl = document.getElementById('customer_name_select');
-            const hiddenInput = document.getElementById('customer_name_hidden');
 
-            if (!isPlayboxPage) {
+            if (!isPlaybox) {
                 // PlayStation mode
                 textContainer.style.display = 'none';
                 selectContainer.style.display = 'flex';
                 
                 textInput.required = false;
                 selectEl.required = true;
-
-                if (selectedOption && selectedOption.value !== "") {
-                    const tvNomor = selectedOption.getAttribute('data-tv-nomor');
-                    selectEl.value = tvNomor ? tvNomor : '';
-                    selectEl.disabled = false;
-                    hiddenInput.value = selectEl.value;
-                } else {
-                    selectEl.value = '';
-                    selectEl.disabled = false;
-                    hiddenInput.value = '';
-                }
+                selectEl.disabled = false;
+                hiddenInput.value = selectEl.value;
             } else {
                 // Playbox mode
                 textContainer.style.display = 'flex';
@@ -275,10 +277,6 @@
             }
         }
 
-        const textInput = document.getElementById('customer_name_text');
-        const selectEl = document.getElementById('customer_name_select');
-        const hiddenInput = document.getElementById('customer_name_hidden');
-
         if (textInput) {
             textInput.addEventListener('input', function() {
                 hiddenInput.value = this.value;
@@ -290,7 +288,10 @@
             });
         }
 
-        psSelect.addEventListener('change', updatePreview);
+        psSelect.addEventListener('change', function() {
+            syncDefaultTvFromPlaystation();
+            updatePreview();
+        });
         durasiPilihan.addEventListener('change', updatePreview);
         durasiCustom.addEventListener('input', updatePreview);
         updatePreview();
