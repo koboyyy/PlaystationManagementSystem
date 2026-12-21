@@ -43,8 +43,9 @@
         <form action="{{ route('rental.store') }}" method="POST">
             @csrf
 
-            <!-- Hidden input to submit customer_name -->
+            <!-- Hidden input to submit customer_name & tv_id -->
             <input type="hidden" name="customer_name" id="customer_name_hidden" value="{{ old('customer_name') }}">
+            <input type="hidden" name="tv_id" id="tv_id_hidden" value="{{ old('tv_id') }}">
 
             <!-- Customer Name Input (for Playbox) -->
             <div class="form-group row" id="customer_name_input_container" style="{{ isset($type) && $type === 'playbox' ? '' : 'display: none;' }}">
@@ -62,7 +63,7 @@
                         <option value="">-- Pilih Nomor TV --</option>
                         @foreach($tvs as $tv)
                             @if($tv->status === 'Tersedia')
-                                <option value="{{ $tv->nomor_tv }}" {{ old('customer_name') == $tv->nomor_tv ? 'selected' : '' }}>
+                                <option value="{{ $tv->nomor_tv }}" data-tv-id="{{ $tv->id }}" {{ old('customer_name') == $tv->nomor_tv ? 'selected' : '' }}>
                                     {{ $tv->nomor_tv }}
                                 </option>
                             @endif
@@ -176,16 +177,12 @@
         const textInput = document.getElementById('customer_name_text');
         const selectEl = document.getElementById('customer_name_select');
         const hiddenInput = document.getElementById('customer_name_hidden');
+        const tvIdHidden = document.getElementById('tv_id_hidden');
 
-        function syncDefaultTvFromPlaystation() {
-            const selectedOption = psSelect.options[psSelect.selectedIndex];
-            if (selectedOption && selectedOption.value !== "") {
-                const tvNomor = selectedOption.getAttribute('data-tv-nomor');
-                selectEl.value = tvNomor ? tvNomor : '';
-            } else {
-                selectEl.value = '';
-            }
+        function syncSelectedTv() {
             hiddenInput.value = selectEl.value;
+            const tvOption = selectEl.options[selectEl.selectedIndex];
+            tvIdHidden.value = (tvOption && tvOption.value !== '') ? (tvOption.getAttribute('data-tv-id') || '') : '';
         }
 
         function updatePreview() {
@@ -257,6 +254,7 @@
                 selectEl.required = false;
 
                 hiddenInput.value = textInput.value;
+                tvIdHidden.value = '';
             }
 
             if (isPlaybox) {
@@ -284,9 +282,7 @@
             });
         }
         if (selectEl) {
-            selectEl.addEventListener('change', function() {
-                hiddenInput.value = this.value;
-            });
+            selectEl.addEventListener('change', syncSelectedTv);
         }
 
         psSelect.addEventListener('change', function() {

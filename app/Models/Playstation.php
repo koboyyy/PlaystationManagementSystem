@@ -27,39 +27,15 @@ class Playstation extends Model
 
     /**
      * Boot method Eloquent untuk mengikat event hook model.
-     * Mengatur status ketersediaan unit TV secara otomatis ketika TV dihubungkan/dilepas dari PlayStation.
+     * Mengembalikan status TV terkait saat PlayStation dihapus jika TV tidak sedang digunakan rental lain.
+     * Status operasional antar PS dan TV dikelola eksplisit di controller agar pairing silang tetap independen.
      */
     protected static function booted()
     {
-        static::saved(function ($playstation) {
-            // If tv_id changed, set the old TV to 'Tersedia'
-            if ($playstation->isDirty('tv_id')) {
-                $oldTvId = $playstation->getOriginal('tv_id');
-                if ($oldTvId) {
-                    $oldTv = Tv::find($oldTvId);
-                    if ($oldTv) {
-                        $oldTv->update(['status' => 'Tersedia']);
-                    }
-                }
-            }
-
-            // Update the currently connected TV status
-            if ($playstation->tv_id) {
-                $tv = Tv::find($playstation->tv_id);
-                if ($tv) {
-                    $newStatus = $playstation->status;
-                    if ($tv->status !== $newStatus) {
-                        $tv->updateQuietly(['status' => $newStatus]);
-                    }
-                }
-            }
-        });
-
         static::deleted(function ($playstation) {
-            // If deleted, set the connected TV to 'Tersedia'
             if ($playstation->tv_id) {
                 $tv = Tv::find($playstation->tv_id);
-                if ($tv) {
+                if ($tv && $tv->status !== 'Digunakan') {
                     $tv->update(['status' => 'Tersedia']);
                 }
             }

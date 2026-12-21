@@ -44,21 +44,11 @@ class Tv extends Model
 
     /**
      * Boot method Eloquent untuk mengikat event hook model.
-     * Mengatur penyelarasan status unit PlayStation secara otomatis ketika status TV berubah,
-     * serta mengosongkan referensi tv_id pada PlayStation jika data TV dihapus.
+     * Mengosongkan referensi tv_id pada PlayStation jika data TV dihapus.
+     * Status operasional TV dikelola eksplisit di controller agar pairing silang saat rental tidak mengunci PS lain.
      */
     protected static function booted()
     {
-        static::saved(function ($tv) {
-            if ($tv->isDirty('status')) {
-                foreach ($tv->playstations as $ps) {
-                    if ($ps->status !== $tv->status) {
-                        $ps->updateQuietly(['status' => $tv->status]);
-                    }
-                }
-            }
-        });
-
         static::deleted(function ($tv) {
             foreach ($tv->playstations as $ps) {
                 $ps->updateQuietly(['tv_id' => null]);
