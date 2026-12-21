@@ -189,9 +189,14 @@
                 </div>
                 <h4 class="h4 text-secondary mb-15">Tidak Ada PlayStation yang Sedang Rental</h4>
                 <p class="max-width-500 mx-auto text-muted mb-25">Semua PlayStation saat ini dalam status kosong atau maintenance. Mulai rental baru untuk mengisi unit.</p>
-                <a href="{{ route('rental.create') }}" class="btn btn-primary">
-                    <i class="fa fa-plus"></i> Mulai Rental Sekarang
-                </a>
+                <div class="d-flex justify-content-center flex-wrap" style="gap: 10px;">
+                    <a href="{{ route('rental.create', ['type' => 'playstation']) }}" class="btn btn-primary">
+                        <i class="fa fa-gamepad"></i> Rental PlayStation
+                    </a>
+                    <a href="{{ route('rental.create', ['type' => 'playbox']) }}" class="btn btn-info">
+                        <i class="fa fa-archive"></i> Rental Playbox
+                    </a>
+                </div>
             </div>
         </div>
         @endforelse

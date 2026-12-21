@@ -206,9 +206,8 @@
                 const tarif = parseInt(selectedOption.getAttribute('data-tarif'));
                 const tipe = selectedOption.getAttribute('data-tipe');
 
-                if (tipe && tipe.replace(/\s+/g, '').toUpperCase().includes('PLAYBOX')) {
-                    isPlaybox = true;
-                }
+                // Gunakan tipe unit PS yang sedang dipilih sebagai sumber kebenaran mode Playbox
+                isPlaybox = Boolean(tipe && tipe.replace(/\s+/g, '').toUpperCase().includes('PLAYBOX'));
 
                 previewTipe.textContent = tipe;
                 previewTarif.textContent = "Rp " + tarif.toLocaleString('id-ID');
@@ -235,23 +234,16 @@
 
             const textContainer = document.getElementById('customer_name_input_container');
             const selectContainer = document.getElementById('customer_name_select_container');
-            if (!isPlayboxPage) {
+
+            if (!isPlaybox) {
                 // PlayStation mode
                 textContainer.style.display = 'none';
                 selectContainer.style.display = 'flex';
                 
                 textInput.required = false;
                 selectEl.required = true;
-
-                if (selectedOption && selectedOption.value !== "") {
-                    const tvNomor = selectedOption.getAttribute('data-tv-nomor');
-                    selectEl.value = tvNomor ? tvNomor : '';
-                    selectEl.disabled = false;
-                } else {
-                    selectEl.value = '';
-                    selectEl.disabled = false;
-                }
-                syncSelectedTv();
+                selectEl.disabled = false;
+                hiddenInput.value = selectEl.value;
             } else {
                 // Playbox mode
                 textContainer.style.display = 'flex';
@@ -292,7 +284,10 @@
             selectEl.addEventListener('change', syncSelectedTv);
         }
 
-        psSelect.addEventListener('change', updatePreview);
+        psSelect.addEventListener('change', function() {
+            syncDefaultTvFromPlaystation();
+            updatePreview();
+        });
         durasiPilihan.addEventListener('change', updatePreview);
         durasiCustom.addEventListener('input', updatePreview);
         updatePreview();
