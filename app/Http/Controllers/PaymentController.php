@@ -24,7 +24,7 @@ class PaymentController extends Controller
 
         // Filter by Date
         if ($request->filled('start_date') && $request->filled('end_date')) {
-            $query->whereBetween('created_at', [
+            $query->whereBetween('paid_at', [
                 Carbon::parse($request->start_date)->startOfDay(),
                 Carbon::parse($request->end_date)->endOfDay()
             ]);
