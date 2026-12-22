@@ -262,8 +262,6 @@ class RentalController extends Controller
             ]);
         }
 
-        $tarif_per_jam = $rental->playstation->tarif_per_jam;
-
         if ($rental->durasi == 0) {
             // Kasus sewa tipe Bebas (Open Play)
             $now = Carbon::now();
