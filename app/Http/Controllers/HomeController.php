@@ -9,6 +9,7 @@ use App\Models\Rental;
 use App\Models\Payment;
 use Carbon\Carbon;
 use DateTime;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Class HomeController
@@ -31,42 +32,53 @@ class HomeController extends Controller
         
         $totalCustomer = Customer::count();
         
-        $pendapatanHariIni = Payment::where('status', 'Lunas')
-            ->whereDate('paid_at', Carbon::today())
-            ->sum('jumlah');
-            
-        $pendapatanBulanIni = Payment::where('status', 'Lunas')
-            ->whereMonth('paid_at', Carbon::now()->month)
-            ->whereYear('paid_at', Carbon::now()->year)
-            ->sum('jumlah');
+        $now = Carbon::now();
+        $today = $now->copy()->startOfDay();
+        $yearStart = $now->copy()->startOfYear();
+
+        $dailyTotals = Payment::query()
+            ->where('status', 'Lunas')
+            ->where('paid_at', '>=', $today->copy()->subDays(6))
+            ->where('paid_at', '<', $today->copy()->addDay())
+            ->selectRaw('DATE(paid_at) as paid_date, SUM(jumlah) as total')
+            ->groupByRaw('DATE(paid_at)')
+            ->pluck('total', 'paid_date');
+
+        $monthExpression = match (DB::connection()->getDriverName()) {
+            'sqlite' => "CAST(strftime('%m', paid_at) AS INTEGER)",
+            'pgsql' => 'EXTRACT(MONTH FROM paid_at)',
+            default => 'MONTH(paid_at)',
+        };
+
+        $monthlyTotals = Payment::query()
+            ->where('status', 'Lunas')
+            ->where('paid_at', '>=', $yearStart)
+            ->where('paid_at', '<', $yearStart->copy()->addYear())
+            ->selectRaw("$monthExpression as paid_month, SUM(jumlah) as total")
+            ->groupByRaw($monthExpression)
+            ->pluck('total', 'paid_month');
+
+        $pendapatanHariIni = (int) ($dailyTotals[$today->toDateString()] ?? 0);
+        $pendapatanBulanIni = (int) ($monthlyTotals[$now->month] ?? 0);
 
         // 2. Charts
-        // Daily revenue (last 7 days)
         $dailyRevenue = [
             'labels' => [],
-            'data' => []
+            'data' => [],
         ];
         for ($i = 6; $i >= 0; $i--) {
-            $date = Carbon::today()->subDays($i);
-            $sum = Payment::where('status', 'Lunas')
-                ->whereDate('paid_at', $date)
-                ->sum('jumlah');
+            $date = $today->copy()->subDays($i);
             $dailyRevenue['labels'][] = $date->format('d M');
-            $dailyRevenue['data'][] = (int) $sum;
+            $dailyRevenue['data'][] = (int) ($dailyTotals[$date->toDateString()] ?? 0);
         }
 
-        // Monthly revenue (current year)
         $monthlyRevenue = [
             'labels' => [],
-            'data' => []
+            'data' => [],
         ];
         for ($i = 1; $i <= 12; $i++) {
-            $sum = Payment::where('status', 'Lunas')
-                ->whereMonth('paid_at', $i)
-                ->whereYear('paid_at', Carbon::now()->year)
-                ->sum('jumlah');
             $monthlyRevenue['labels'][] = DateTime::createFromFormat('!m', $i)->format('M');
-            $monthlyRevenue['data'][] = (int) $sum;
+            $monthlyRevenue['data'][] = (int) ($monthlyTotals[$i] ?? 0);
         }
 
         // 3. Recent Activity
