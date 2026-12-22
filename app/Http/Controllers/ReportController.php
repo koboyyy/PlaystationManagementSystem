@@ -28,7 +28,7 @@ class ReportController extends Controller
         // 1. Daily report data
         $dailyPayments = Payment::with(['rental.customer', 'rental.playstation'])
             ->where('status', 'Lunas')
-            ->whereDate('created_at', $dateStr)
+            ->whereDate('paid_at', $dateStr)
             ->get();
         $dailyIncome = $dailyPayments->sum('jumlah');
         $dailyCount = $dailyPayments->count();
@@ -37,8 +37,8 @@ class ReportController extends Controller
         $carbonMonth = Carbon::parse($monthStr . '-01');
         $monthlyPayments = Payment::with(['rental.customer', 'rental.playstation'])
             ->where('status', 'Lunas')
-            ->whereMonth('created_at', $carbonMonth->month)
-            ->whereYear('created_at', $carbonMonth->year)
+            ->whereMonth('paid_at', $carbonMonth->month)
+            ->whereYear('paid_at', $carbonMonth->year)
             ->get();
         $monthlyIncome = $monthlyPayments->sum('jumlah');
         $monthlyCount = $monthlyPayments->count();
@@ -86,7 +86,7 @@ class ReportController extends Controller
 
                 $payments = Payment::with(['rental.customer', 'rental.playstation'])
                     ->where('status', 'Lunas')
-                    ->whereDate('created_at', $dateStr)
+                    ->whereDate('paid_at', $dateStr)
                     ->get();
             } else {
                 fputcsv($file, ['Laporan Pendapatan Bulanan', $monthStr]);
@@ -96,8 +96,8 @@ class ReportController extends Controller
                 $carbonMonth = Carbon::parse($monthStr . '-01');
                 $payments = Payment::with(['rental.customer', 'rental.playstation'])
                     ->where('status', 'Lunas')
-                    ->whereMonth('created_at', $carbonMonth->month)
-                    ->whereYear('created_at', $carbonMonth->year)
+                    ->whereMonth('paid_at', $carbonMonth->month)
+                    ->whereYear('paid_at', $carbonMonth->year)
                     ->get();
             }
 
@@ -137,15 +137,15 @@ class ReportController extends Controller
             $title = "Laporan Pendapatan Harian - " . Carbon::parse($dateStr)->translatedFormat('d F Y');
             $payments = Payment::with(['rental.customer', 'rental.playstation'])
                 ->where('status', 'Lunas')
-                ->whereDate('created_at', $dateStr)
+                ->whereDate('paid_at', $dateStr)
                 ->get();
         } else {
             $title = "Laporan Pendapatan Bulanan - " . Carbon::parse($monthStr . '-01')->translatedFormat('F Y');
             $carbonMonth = Carbon::parse($monthStr . '-01');
             $payments = Payment::with(['rental.customer', 'rental.playstation'])
                 ->where('status', 'Lunas')
-                ->whereMonth('created_at', $carbonMonth->month)
-                ->whereYear('created_at', $carbonMonth->year)
+                ->whereMonth('paid_at', $carbonMonth->month)
+                ->whereYear('paid_at', $carbonMonth->year)
                 ->get();
         }
 

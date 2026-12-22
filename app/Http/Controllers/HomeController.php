@@ -32,12 +32,12 @@ class HomeController extends Controller
         $totalCustomer = Customer::count();
         
         $pendapatanHariIni = Payment::where('status', 'Lunas')
-            ->whereDate('created_at', Carbon::today())
+            ->whereDate('paid_at', Carbon::today())
             ->sum('jumlah');
             
         $pendapatanBulanIni = Payment::where('status', 'Lunas')
-            ->whereMonth('created_at', Carbon::now()->month)
-            ->whereYear('created_at', Carbon::now()->year)
+            ->whereMonth('paid_at', Carbon::now()->month)
+            ->whereYear('paid_at', Carbon::now()->year)
             ->sum('jumlah');
 
         // 2. Charts
@@ -49,7 +49,7 @@ class HomeController extends Controller
         for ($i = 6; $i >= 0; $i--) {
             $date = Carbon::today()->subDays($i);
             $sum = Payment::where('status', 'Lunas')
-                ->whereDate('created_at', $date)
+                ->whereDate('paid_at', $date)
                 ->sum('jumlah');
             $dailyRevenue['labels'][] = $date->format('d M');
             $dailyRevenue['data'][] = (int) $sum;
@@ -62,8 +62,8 @@ class HomeController extends Controller
         ];
         for ($i = 1; $i <= 12; $i++) {
             $sum = Payment::where('status', 'Lunas')
-                ->whereMonth('created_at', $i)
-                ->whereYear('created_at', Carbon::now()->year)
+                ->whereMonth('paid_at', $i)
+                ->whereYear('paid_at', Carbon::now()->year)
                 ->sum('jumlah');
             $monthlyRevenue['labels'][] = DateTime::createFromFormat('!m', $i)->format('M');
             $monthlyRevenue['data'][] = (int) $sum;
