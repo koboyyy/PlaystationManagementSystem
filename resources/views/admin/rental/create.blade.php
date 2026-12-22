@@ -43,8 +43,9 @@
         <form action="{{ route('rental.store') }}" method="POST">
             @csrf
 
-            <!-- Hidden input to submit customer_name -->
+            <!-- Hidden input to submit customer_name & tv_id -->
             <input type="hidden" name="customer_name" id="customer_name_hidden" value="{{ old('customer_name') }}">
+            <input type="hidden" name="tv_id" id="tv_id_hidden" value="{{ old('tv_id') }}">
 
             <!-- Customer Name Input (for Playbox) -->
             <div class="form-group row" id="customer_name_input_container" style="{{ isset($type) && $type === 'playbox' ? '' : 'display: none;' }}">
@@ -62,7 +63,7 @@
                         <option value="">-- Pilih Nomor TV --</option>
                         @foreach($tvs as $tv)
                             @if($tv->status === 'Tersedia')
-                                <option value="{{ $tv->nomor_tv }}" {{ old('customer_name') == $tv->nomor_tv ? 'selected' : '' }}>
+                                <option value="{{ $tv->nomor_tv }}" data-tv-id="{{ $tv->id }}" {{ old('customer_name') == $tv->nomor_tv ? 'selected' : '' }}>
                                     {{ $tv->nomor_tv }}
                                 </option>
                             @endif
@@ -120,7 +121,8 @@
                     </select>
                     
                     <div id="custom_durasi_container" style="display: none;">
-                        <input class="form-control" type="number" id="durasi_custom" placeholder="Masukkan durasi kustom (dalam jam)" min="1" value="1">
+                        <input class="form-control" type="number" id="durasi_custom" placeholder="Masukkan durasi kustom (dalam jam)" min="1" max="24" value="1">
+                        <small class="form-text text-muted">Maksimal 24 jam.</small>
                     </div>
 
                     <input type="hidden" name="durasi" id="durasi" value="1">
@@ -172,6 +174,17 @@
         const previewTarif = document.getElementById('preview-tarif');
         const previewTotal = document.getElementById('preview-total');
 
+        const textInput = document.getElementById('customer_name_text');
+        const selectEl = document.getElementById('customer_name_select');
+        const hiddenInput = document.getElementById('customer_name_hidden');
+        const tvIdHidden = document.getElementById('tv_id_hidden');
+
+        function syncSelectedTv() {
+            hiddenInput.value = selectEl.value;
+            const tvOption = selectEl.options[selectEl.selectedIndex];
+            tvIdHidden.value = (tvOption && tvOption.value !== '') ? (tvOption.getAttribute('data-tv-id') || '') : '';
+        }
+
         function updatePreview() {
             const selectedOption = psSelect.options[psSelect.selectedIndex];
             
@@ -194,9 +207,8 @@
                 const tarif = parseInt(selectedOption.getAttribute('data-tarif'));
                 const tipe = selectedOption.getAttribute('data-tipe');
 
-                if (tipe && tipe.replace(/\s+/g, '').toUpperCase().includes('PLAYBOX')) {
-                    isPlaybox = true;
-                }
+                // Gunakan tipe unit PS yang sedang dipilih sebagai sumber kebenaran mode Playbox
+                isPlaybox = Boolean(tipe && tipe.replace(/\s+/g, '').toUpperCase().includes('PLAYBOX'));
 
                 previewTipe.textContent = tipe;
                 previewTarif.textContent = "Rp " + tarif.toLocaleString('id-ID');
@@ -223,28 +235,16 @@
 
             const textContainer = document.getElementById('customer_name_input_container');
             const selectContainer = document.getElementById('customer_name_select_container');
-            const textInput = document.getElementById('customer_name_text');
-            const selectEl = document.getElementById('customer_name_select');
-            const hiddenInput = document.getElementById('customer_name_hidden');
 
-            if (!isPlayboxPage) {
+            if (!isPlaybox) {
                 // PlayStation mode
                 textContainer.style.display = 'none';
                 selectContainer.style.display = 'flex';
                 
                 textInput.required = false;
                 selectEl.required = true;
-
-                if (selectedOption && selectedOption.value !== "") {
-                    const tvNomor = selectedOption.getAttribute('data-tv-nomor');
-                    selectEl.value = tvNomor ? tvNomor : '';
-                    selectEl.disabled = false;
-                    hiddenInput.value = selectEl.value;
-                } else {
-                    selectEl.value = '';
-                    selectEl.disabled = false;
-                    hiddenInput.value = '';
-                }
+                selectEl.disabled = false;
+                hiddenInput.value = selectEl.value;
             } else {
                 // Playbox mode
                 textContainer.style.display = 'flex';
@@ -254,6 +254,7 @@
                 selectEl.required = false;
 
                 hiddenInput.value = textInput.value;
+                tvIdHidden.value = '';
             }
 
             if (isPlaybox) {
@@ -275,22 +276,19 @@
             }
         }
 
-        const textInput = document.getElementById('customer_name_text');
-        const selectEl = document.getElementById('customer_name_select');
-        const hiddenInput = document.getElementById('customer_name_hidden');
-
         if (textInput) {
             textInput.addEventListener('input', function() {
                 hiddenInput.value = this.value;
             });
         }
         if (selectEl) {
-            selectEl.addEventListener('change', function() {
-                hiddenInput.value = this.value;
-            });
+            selectEl.addEventListener('change', syncSelectedTv);
         }
 
-        psSelect.addEventListener('change', updatePreview);
+        psSelect.addEventListener('change', function() {
+            syncDefaultTvFromPlaystation();
+            updatePreview();
+        });
         durasiPilihan.addEventListener('change', updatePreview);
         durasiCustom.addEventListener('input', updatePreview);
         updatePreview();

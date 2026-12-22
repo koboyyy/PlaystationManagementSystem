@@ -52,7 +52,7 @@ class RentalController extends Controller
                 return strpos(str_replace(' ', '', strtoupper($ps->tipe)), 'PLAYBOX') === false;
             });
         }
-        $tvs = Tv::whereIn('id', Playstation::whereNotNull('tv_id')->pluck('tv_id'))->get();
+        $tvs = Tv::where('status', 'Tersedia')->get();
 
         return view('admin.rental.create', compact('customers', 'playstations', 'type', 'tvs'));
     }
@@ -74,7 +74,7 @@ class RentalController extends Controller
         $rules = [
             'customer_name' => 'required|string|max:255',
             'playstation_id' => 'required|exists:playstations,id',
-            'durasi' => 'required|numeric|min:0'
+            'durasi' => 'required|numeric|min:0|max:24'
         ];
 
         if ($isPlaybox) {
@@ -83,14 +83,24 @@ class RentalController extends Controller
         } else {
             $rules['no_hp'] = 'nullable|string|max:50';
             $rules['alamat'] = 'nullable|string|max:1000';
+            $rules['tv_id'] = 'nullable|exists:tvs,id';
         }
 
-        $request->validate($rules);
+        $request->validate($rules, [
+            'durasi.max' => 'Durasi rental maksimal 24 jam.',
+        ]);
 
-        // Pemeriksaan TV yang terpasang pada unit PlayStation (khusus rental non-Playbox)
+        // Pemeriksaan TV yang dipilih pengguna atau terpasang pada unit PlayStation (khusus rental non-Playbox)
         $tv = null;
         if (!$isPlaybox) {
-            $tv = $request->filled('tv_id') ? Tv::find($request->tv_id) : $ps->tv;
+            if ($request->filled('tv_id')) {
+                $tv = Tv::find($request->tv_id);
+            } elseif ($request->filled('customer_name')) {
+                $tv = Tv::where('nomor_tv', $request->customer_name)->first() ?? $ps->tv;
+            } else {
+                $tv = $ps->tv;
+            }
+
             if ($tv && $tv->status !== 'Tersedia') {
                 return redirect()->back()->withErrors([
                     'playstation_id' => 'TV ini (' . $tv->nomor_tv . ') sedang tidak tersedia.',
@@ -246,6 +256,13 @@ class RentalController extends Controller
         }
 
         $tarif_per_jam = $rental->tarif_efektif;
+        if ($durasi_tambahan > 24) {
+            return redirect()->back()->withErrors([
+                'durasi' => 'Total durasi rental maksimal 24 jam.',
+            ]);
+        }
+
+        $tarif_per_jam = $rental->playstation->tarif_per_jam;
 
         if ($rental->durasi == 0) {
             // Kasus sewa tipe Bebas (Open Play)
@@ -281,6 +298,12 @@ class RentalController extends Controller
                 $new_durasi = $rental->durasi + $durasi_tambahan;
                 $new_total_bayar = $rental->total_bayar + ($tarif_per_jam * $durasi_tambahan);
             }
+        }
+
+        if ($new_durasi > 24) {
+            return redirect()->back()->withErrors([
+                'durasi' => 'Total durasi rental maksimal 24 jam.',
+            ]);
         }
 
         // Perbarui data transaksi sewa

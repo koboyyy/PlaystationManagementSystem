@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 
 /**
  * Class Payment
@@ -23,8 +24,34 @@ class Payment extends Model
         'rental_id', // ID dari transaksi sewa terkait (foreign key ke tabel rentals)
         'metode',    // Metode pembayaran (Tunai, QRIS, Transfer)
         'jumlah',    // Jumlah nominal uang pembayaran (Rp)
-        'status'     // Status pembayaran (Lunas / Belum Lunas)
+        'status',    // Status pembayaran (Lunas / Belum Lunas)
+        'paid_at'    // Waktu pembayaran benar-benar dilunasi
     ];
+
+    protected $casts = [
+        'paid_at' => 'datetime',
+    ];
+
+    protected static function booted(): void
+    {
+        static::creating(function (Payment $payment) {
+            if ($payment->status === 'Lunas' && $payment->paid_at === null) {
+                $payment->paid_at = Carbon::now();
+            }
+        });
+
+        static::updating(function (Payment $payment) {
+            if (! $payment->isDirty('status')) {
+                return;
+            }
+
+            if ($payment->status === 'Lunas') {
+                $payment->paid_at = Carbon::now();
+            } elseif ($payment->status === 'Belum Lunas') {
+                $payment->paid_at = null;
+            }
+        });
+    }
 
     /**
      * Relasi BelongsTo ke model Rental.
