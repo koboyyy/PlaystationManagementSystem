@@ -113,7 +113,7 @@
                 <div class="d-flex justify-content-between align-items-center">
                     <span class="font-14 text-blue font-weight-bold">
                         @if($rental->durasi == 0)
-                            Rp {{ number_format($rental->playstation->tarif_per_jam, 0, ',', '.') }}/jam
+                            Rp {{ number_format($rental->tarif_efektif, 0, ',', '.') }}/jam
                         @else
                             Rp {{ number_format($rental->total_bayar, 0, ',', '.') }}
                         @endif

@@ -143,6 +143,7 @@ class RentalController extends Controller
             'jam_mulai' => $jam_mulai,
             'jam_selesai' => $jam_selesai,
             'durasi' => $request->durasi,
+            'tarif_per_jam' => $ps->tarif_per_jam,
             'total_bayar' => $total_bayar,
             'status' => 'Berjalan'
         ]);
@@ -193,7 +194,7 @@ class RentalController extends Controller
             }
 
             // Hitung total bayar secara proporsional: Tarif sewa per menit * menit bermain aktual
-            $harga_per_menit = $rental->playstation->tarif_per_jam / 60;
+            $harga_per_menit = $rental->tarif_efektif / 60;
             $total_bayar = round($harga_per_menit * $diffInMinutes, -2);
             $total_bayar = max(500, $total_bayar);
 
@@ -254,13 +255,12 @@ class RentalController extends Controller
             return redirect()->back()->with('error', 'Rental sudah tidak berjalan.');
         }
 
+        $tarif_per_jam = $rental->tarif_efektif;
         if ($durasi_tambahan > 24) {
             return redirect()->back()->withErrors([
                 'durasi' => 'Total durasi rental maksimal 24 jam.',
             ]);
         }
-
-        $tarif_per_jam = $rental->playstation->tarif_per_jam;
 
         if ($rental->durasi == 0) {
             // Kasus sewa tipe Bebas (Open Play)

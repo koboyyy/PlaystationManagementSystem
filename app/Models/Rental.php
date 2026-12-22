@@ -25,6 +25,7 @@ class Rental extends Model
         'jam_mulai',      // Waktu mulai rental
         'jam_selesai',    // Waktu selesai rental (null jika jenis sewa Bebas/Open Play)
         'durasi',         // Durasi rental dalam jam (0 jika jenis sewa Bebas/Open Play)
+        'tarif_per_jam',  // Snapshot tarif per jam saat sesi dimulai
         'total_bayar',    // Total biaya sewa (Rp)
         'status'          // Status sewa (Berjalan / Selesai)
     ];
@@ -90,5 +91,14 @@ class Rental extends Model
         }
 
         return $hours . ' Jam' . ($minutes > 0 ? ' ' . $minutes . ' Menit' : '');
+    }
+
+    /**
+     * Tarif rental ini: snapshot saat sesi dimulai.
+     * Fallback ke tarif master supaya data lama tetap terbaca.
+     */
+    public function getTarifEfektifAttribute()
+    {
+        return $this->tarif_per_jam ?? $this->playstation->tarif_per_jam;
     }
 }
