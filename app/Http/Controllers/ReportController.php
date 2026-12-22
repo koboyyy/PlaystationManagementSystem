@@ -2,10 +2,9 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
-use App\Models\Payment;
-use App\Models\Rental;
+use App\Services\ReportService;
 use Carbon\Carbon;
+use Illuminate\Http\Request;
 
 /**
  * Class ReportController
@@ -16,30 +15,24 @@ use Carbon\Carbon;
  */
 class ReportController extends Controller
 {
+    public function __construct(private readonly ReportService $reportService)
+    {
+    }
+
     /**
      * filter tanggal dan bulan pada laporan
      * Tampilkan halaman laporan pendapatan harian dan bulanan berdasarkan tanggal dan bulan yang dipilih.
      */
     public function index(Request $request)
     {
-        $dateStr = $request->get('date', Carbon::today()->format('Y-m-d'));
-        $monthStr = $request->get('month', Carbon::today()->format('Y-m'));
+        $dateStr = $request->input('date') ?: Carbon::today()->format('Y-m-d');
+        $monthStr = $request->input('month') ?: Carbon::today()->format('Y-m');
 
-        // 1. Daily report data
-        $dailyPayments = Payment::with(['rental.customer', 'rental.playstation'])
-            ->where('status', 'Lunas')
-            ->whereDate('paid_at', $dateStr)
-            ->get();
+        $dailyPayments = $this->reportService->getDailyPayments($dateStr);
         $dailyIncome = $dailyPayments->sum('jumlah');
         $dailyCount = $dailyPayments->count();
 
-        // 2. Monthly report data
-        $carbonMonth = Carbon::parse($monthStr . '-01');
-        $monthlyPayments = Payment::with(['rental.customer', 'rental.playstation'])
-            ->where('status', 'Lunas')
-            ->whereMonth('paid_at', $carbonMonth->month)
-            ->whereYear('paid_at', $carbonMonth->year)
-            ->get();
+        $monthlyPayments = $this->reportService->getMonthlyPayments($monthStr);
         $monthlyIncome = $monthlyPayments->sum('jumlah');
         $monthlyCount = $monthlyPayments->count();
 
@@ -61,63 +54,20 @@ class ReportController extends Controller
      */
     public function exportExcel(Request $request)
     {
-        $type = $request->get('type', 'daily');
-        $dateStr = $request->get('date', date('Y-m-d'));
-        $monthStr = $request->get('month', date('Y-m'));
+        [$type, $dateStr, $monthStr] = $this->resolveFilterPeriod($request);
+        $period = $type === 'daily' ? $dateStr : $monthStr;
 
         $headers = [
-            "Content-type"        => "text/csv",
-            "Content-Disposition" => "attachment; filename=laporan-" . $type . "-" . ($type == 'daily' ? $dateStr : $monthStr) . ".csv",
-            "Pragma"              => "no-cache",
-            "Cache-Control"       => "must-revalidate, post-check=0, pre-check=0",
-            "Expires"             => "0"
+            'Content-type'        => 'text/csv',
+            'Content-Disposition' => 'attachment; filename=laporan-' . $type . '-' . $period . '.csv',
+            'Pragma'              => 'no-cache',
+            'Cache-Control'       => 'must-revalidate, post-check=0, pre-check=0',
+            'Expires'             => '0',
         ];
 
-        $callback = function() use ($type, $dateStr, $monthStr) {
+        $callback = function () use ($type, $dateStr, $monthStr) {
             $file = fopen('php://output', 'w');
-            
-            // CSV BOM for Excel compatibility with Indonesian formatting
-            fputs($file, "\xEF\xBB\xBF");
-
-            if ($type == 'daily') {
-                fputcsv($file, ['Laporan Pendapatan Harian', $dateStr]);
-                fputcsv($file, []);
-                fputcsv($file, ['No', 'Nomor Transaksi', 'Pelanggan', 'PlayStation', 'Durasi (Jam)', 'Total Bayar (Rp)', 'Metode Pembayaran', 'Status']);
-
-                $payments = Payment::with(['rental.customer', 'rental.playstation'])
-                    ->where('status', 'Lunas')
-                    ->whereDate('paid_at', $dateStr)
-                    ->get();
-            } else {
-                fputcsv($file, ['Laporan Pendapatan Bulanan', $monthStr]);
-                fputcsv($file, []);
-                fputcsv($file, ['No', 'Nomor Transaksi', 'Pelanggan', 'PlayStation', 'Durasi (Jam)', 'Total Bayar (Rp)', 'Metode Pembayaran', 'Status']);
-
-                $carbonMonth = Carbon::parse($monthStr . '-01');
-                $payments = Payment::with(['rental.customer', 'rental.playstation'])
-                    ->where('status', 'Lunas')
-                    ->whereMonth('paid_at', $carbonMonth->month)
-                    ->whereYear('paid_at', $carbonMonth->year)
-                    ->get();
-            }
-
-            $total = 0;
-            foreach ($payments as $index => $payment) {
-                fputcsv($file, [
-                    $index + 1,
-                    'TRX-' . str_pad($payment->rental->id, 5, '0', STR_PAD_LEFT),
-                    $payment->rental->customer->nama,
-                    $payment->rental->playstation->kode_ps,
-                    $payment->rental->formatted_durasi,
-                    $payment->jumlah,
-                    $payment->metode,
-                    $payment->status
-                ]);
-                $total += $payment->jumlah;
-            }
-
-            fputcsv($file, []);
-            fputcsv($file, ['', '', '', '', 'TOTAL PENDAPATAN', $total, '', '']);
+            $this->reportService->writeCsvToStream($file, $type, $dateStr, $monthStr);
             fclose($file);
         };
 
@@ -129,28 +79,26 @@ class ReportController extends Controller
      */
     public function exportPdf(Request $request)
     {
-        $type = $request->get('type', 'daily');
-        $dateStr = $request->get('date', date('Y-m-d'));
-        $monthStr = $request->get('month', date('Y-m'));
+        [$type, $dateStr, $monthStr] = $this->resolveFilterPeriod($request);
 
-        if ($type == 'daily') {
-            $title = "Laporan Pendapatan Harian - " . Carbon::parse($dateStr)->translatedFormat('d F Y');
-            $payments = Payment::with(['rental.customer', 'rental.playstation'])
-                ->where('status', 'Lunas')
-                ->whereDate('paid_at', $dateStr)
-                ->get();
-        } else {
-            $title = "Laporan Pendapatan Bulanan - " . Carbon::parse($monthStr . '-01')->translatedFormat('F Y');
-            $carbonMonth = Carbon::parse($monthStr . '-01');
-            $payments = Payment::with(['rental.customer', 'rental.playstation'])
-                ->where('status', 'Lunas')
-                ->whereMonth('paid_at', $carbonMonth->month)
-                ->whereYear('paid_at', $carbonMonth->year)
-                ->get();
-        }
-
+        $title = $this->reportService->buildPrintTitle($type, $dateStr, $monthStr);
+        $payments = $this->reportService->getPaymentsByType($type, $dateStr, $monthStr);
         $totalPendapatan = $payments->sum('jumlah');
 
         return view('admin.report.print', compact('payments', 'title', 'totalPendapatan', 'type'));
+    }
+
+    /**
+     * Ambil parameter filter tipe laporan, tanggal, dan bulan dengan nilai default hari/bulan ini.
+     *
+     * @return array{0: string, 1: string, 2: string}
+     */
+    private function resolveFilterPeriod(Request $request): array
+    {
+        return [
+            $request->input('type') ?: 'daily',
+            $request->input('date') ?: Carbon::today()->format('Y-m-d'),
+            $request->input('month') ?: Carbon::today()->format('Y-m'),
+        ];
     }
 }
